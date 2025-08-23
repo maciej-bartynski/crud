@@ -143,7 +143,7 @@ function recursiveTraverse<T extends AnyObjectOrArray>(
                 return result;
             }
             if (isTraversable(item)) {
-                return recursiveTraverse(item, item, item, _currentPath, pathHandlers, options)
+                return recursiveTraverse(item, item, Array.isArray(item) ? [] : {}, _currentPath, pathHandlers, options)
             } else {
                 return item;
             }
@@ -155,9 +155,16 @@ function recursiveTraverse<T extends AnyObjectOrArray>(
     const flatMergingUpdationDataCopy: T = Array.isArray(flatMergingUpdationData) ? [...(flatMergingUpdationData)] as T : { ...flatMergingUpdationData } as T;
 
     Object.keys(flatMergedObject).forEach((key: keyof T) => {
+
+
+
         const separator = currentPath ? '.' : '';
         const _currentPath = `${currentPath}${separator}${String(key)}`;
+
+
+
         const pathHandler: undefined | ((source: any, updationData: any) => T) = pathHandlers?.[_currentPath];
+
         if (pathHandler) {
             const result = pathHandler(flatMergingSourceCopy[key], flatMergingUpdationDataCopy[key]);
             flatMergedObjectCopy[key] = result as any;
@@ -167,7 +174,12 @@ function recursiveTraverse<T extends AnyObjectOrArray>(
         const flatMergingSourceValue = flatMergingSourceCopy[key];
         const flatMergingUpdationDataValue = flatMergingUpdationDataCopy[key];
 
+
+
         if (isTraversable(flatMergingSourceValue) && isTraversable(flatMergingUpdationDataValue)) {
+
+
+
             const {
                 flatMergedObjects,
                 sourceCopy,
@@ -179,7 +191,7 @@ function recursiveTraverse<T extends AnyObjectOrArray>(
             const value = Object.hasOwn(flatMergingUpdationDataCopy, key) ? flatMergingUpdationDataCopy[key] : flatMergingSourceCopy[key];
 
             flatMergedObjectCopy[key] = isTraversable(value)
-                ? value
+                ? recursiveTraverse(value, value, (Array.isArray(value) ? [] : {}) as any, _currentPath, pathHandlers, options)
                 : value;
         }
 

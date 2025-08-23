@@ -71,14 +71,25 @@ describe('Merges two objects', () => {
     })
 
     it('Add traversable field, update flat field', () => {
-        const target = { name: 'Frodo', surname: 'Bagins', age: 33 };
+        const target = {
+            name: 'Frodo',
+            surname: 'Bagins',
+            age: 33
+        };
         const updation = {
             surname: 'Baggins',
             genealogy: {
-                father: 'Drogo', mother: 'Arwen', children: [
+                father: 'Drogo',
+                mother: 'Arwen',
+                children: [
                     { name: 'Aragorn', age: 88 },
                     { name: 'Elrond', age: 120 },
-                    { name: 'Celeborn', age: 120, enemies: [{ name: 'Sauron' }, { name: 'Morgoth' }] },
+                    {
+                        name: 'Celeborn', age: 120,
+                        enemies: [
+                            { name: 'Sauron' }, { name: 'Morgoth' }
+                        ]
+                    },
                 ]
             }
         };
@@ -89,10 +100,16 @@ describe('Merges two objects', () => {
             age: 33,
             surname: 'Baggins',
             genealogy: {
-                father: 'Drogo', mother: 'Arwen', children: [
+                father: 'Drogo',
+                mother: 'Arwen',
+                children: [
                     { name: 'Aragorn', age: 88 },
                     { name: 'Elrond', age: 120 },
-                    { name: 'Celeborn', age: 120, enemies: [{ name: 'Sauron' }, { name: 'Morgoth' }] },
+                    {
+                        name: 'Celeborn', age: 120, enemies: [
+                            { name: 'Sauron' }, { name: 'Morgoth' }
+                        ]
+                    },
                 ]
             }
         })

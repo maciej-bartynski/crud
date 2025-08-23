@@ -191,33 +191,33 @@ describe('CRUDServer CRUD Functionality Tests', () => {
         });
     });
 
-    describe('World Resource CRUD Operations', () => {
-        let worldApp: any;
-        let worldPath: string;
-        let worldDataDir: string;
+    describe('Resource CRUD Operations', () => {
+        let app: any;
+        let path: string;
+        let datadir: string;
 
         beforeAll(async () => {
-            worldDataDir = 'test-data-world';
-            if (!fs.existsSync(worldDataDir)) {
-                fs.mkdirSync(worldDataDir, { recursive: true });
+            datadir = 'test-data-world';
+            if (!fs.existsSync(datadir)) {
+                fs.mkdirSync(datadir, { recursive: true });
             }
 
             const crudServer = new CRUDServer();
-            crudServer.configure({ dataDirectory: worldDataDir });
+            crudServer.configure({ dataDirectory: datadir });
 
-            worldPath = 'world';
-            await crudServer.path(worldPath);
+            path = 'world';
+            await crudServer.path(path);
 
-            worldApp = crudServer.app();
+            app = crudServer.app();
         });
 
         afterAll(() => {
-            if (fs.existsSync(worldDataDir)) {
-                fs.rmSync(worldDataDir, { recursive: true, force: true });
+            if (fs.existsSync(datadir)) {
+                fs.rmSync(datadir, { recursive: true, force: true });
             }
         });
 
-        it('should create a new world record', async () => {
+        it('should create a new record', async () => {
             const newRecord = {
                 name: 'Earth',
                 description: 'Our home planet',
@@ -225,8 +225,8 @@ describe('CRUDServer CRUD Functionality Tests', () => {
                 habitable: true
             };
 
-            const response = await request(worldApp)
-                .post(`/${worldPath}`)
+            const response = await request(app)
+                .post(`/${path}`)
                 .send(newRecord);
 
             expect(response.status).toBe(200);
@@ -235,16 +235,16 @@ describe('CRUDServer CRUD Functionality Tests', () => {
             expect(typeof response.body._id).toBe('string');
         });
 
-        it('should get all world records', async () => {
-            const response = await request(worldApp)
-                .get(`/${worldPath}`);
+        it('should get all records', async () => {
+            const response = await request(app)
+                .get(`/${path}`);
 
             expect(response.status).toBe(200);
             expect(response.body).toHaveProperty('items');
             expect(Array.isArray(response.body.items)).toBe(true);
         });
 
-        it('should get a specific world record by ID', async () => {
+        it('should get a specific record by ID', async () => {
             const newRecord = {
                 name: 'Mars',
                 description: 'Red planet',
@@ -252,14 +252,14 @@ describe('CRUDServer CRUD Functionality Tests', () => {
                 habitable: false
             };
 
-            const createResponse = await request(worldApp)
-                .post(`/${worldPath}`)
+            const createResponse = await request(app)
+                .post(`/${path}`)
                 .send(newRecord);
 
             const id = createResponse.body._id;
 
-            const response = await request(worldApp)
-                .get(`/${worldPath}/${id}`);
+            const response = await request(app)
+                .get(`/${path}/${id}`);
 
             expect(response.status).toBe(200);
             expect(response.body).toHaveProperty('item');
@@ -269,15 +269,15 @@ describe('CRUDServer CRUD Functionality Tests', () => {
             expect(response.body.item.habitable).toBe(false);
         });
 
-        it('should update a world record', async () => {
+        it('should update record', async () => {
             const newRecord = {
                 name: 'Venus',
                 description: 'Morning star',
                 temperature: 462,
                 atmosphere: 'CO2'
             };
-            const createResponse = await request(worldApp)
-                .post(`/${worldPath}`)
+            const createResponse = await request(app)
+                .post(`/${path}`)
                 .send(newRecord);
 
             const id = createResponse.body._id;
@@ -290,16 +290,16 @@ describe('CRUDServer CRUD Functionality Tests', () => {
                 discovered: 'Ancient times'
             };
 
-            const response = await request(worldApp)
-                .put(`/${worldPath}/${id}`)
+            const response = await request(app)
+                .put(`/${path}/${id}`)
                 .send(updateData);
 
             expect(response.status).toBe(200);
             expect(response.body).toHaveProperty('_id', id);
             expect(response.body).toHaveProperty('path');
 
-            const getResponse = await request(worldApp)
-                .get(`/${worldPath}/${id}`);
+            const getResponse = await request(app)
+                .get(`/${path}/${id}`);
 
             expect(getResponse.body.item.name).toBe('Venus');
             expect(getResponse.body.item.description).toBe('Evening star');
@@ -307,28 +307,254 @@ describe('CRUDServer CRUD Functionality Tests', () => {
             expect(getResponse.body.item.discovered).toBe('Ancient times');
         });
 
-        it('should delete a world record', async () => {
+        it('should update record with deep merge', async () => {
+            const newRecord = {
+                name: 'Venus',
+                description: 'Morning star',
+                additional: {
+                    species: {
+                        count: 1,
+                        data: [
+                            {
+                                name: 'Venusian',
+                                description: 'Venusian species',
+                                population: 1000000,
+                            }
+                        ]
+                    },
+                    moons: {
+                        count: 1,
+                        data: [
+                            {
+                                name: 'Phobos',
+                                diameter: 22.2,
+                                distance: 9376
+                            },
+                            {
+                                name: 'Deimos',
+                                diameter: 12.6,
+                                distance: 23460
+                            }
+                        ]
+                    }
+                },
+                temperature: { day: 462, night: 452 },
+                atmosphere: 'CO2',
+            };
+
+            const createResponse = await request(app)
+                .post(`/${path}`)
+                .send(newRecord);
+
+            const id = createResponse.body._id;
+
+            const updateData = {
+                additional: {
+                    species: {
+                        count: 2,
+                        data: [
+                            {
+                                name: 'Marsian Invaders',
+                                description: 'Marsian colonists',
+                                population: 880,
+                            }
+                        ]
+                    }
+                }
+            };
+
+            const response = await request(app)
+                .put(`/${path}/${id}?`)
+                .query({
+                    override: 'false',
+                    arrayMergeStrategy: 'concat'
+                })
+                .send(updateData);
+
+            expect(response.status).toBe(200);
+            expect(response.body).toHaveProperty('_id', id);
+            expect(response.body).toHaveProperty('path');
+
+            const getResponse = await request(app)
+                .get(`/${path}/${id}`);
+
+            expect(getResponse.body.item.stats).toBeDefined();
+            expect(getResponse.body.item._id).toBeDefined();
+
+            delete getResponse.body.item.stats;
+            delete getResponse.body.item._id;
+            expect(getResponse.body.item).toStrictEqual({
+                name: 'Venus',
+                description: 'Morning star',
+                additional: {
+                    species: {
+                        count: 2,
+                        data: [
+                            {
+                                name: 'Venusian',
+                                description: 'Venusian species',
+                                population: 1000000,
+                            },
+                            {
+                                name: 'Marsian Invaders',
+                                description: 'Marsian colonists',
+                                population: 880,
+                            }
+                        ]
+                    },
+                    moons: {
+                        count: 1,
+                        data: [
+                            {
+                                name: 'Phobos',
+                                diameter: 22.2,
+                                distance: 9376
+                            },
+                            {
+                                name: 'Deimos',
+                                diameter: 12.6,
+                                distance: 23460
+                            }
+                        ]
+                    }
+                },
+                temperature: { day: 462, night: 452 },
+                atmosphere: 'CO2',
+            });
+        });
+
+        it('should update record with array replacement', async () => {
+            const newRecord = {
+                name: 'Venus',
+                description: 'Morning star',
+                additional: {
+                    species: {
+                        count: 1,
+                        data: [
+                            {
+                                name: 'Venusian',
+                                description: 'Venusian species',
+                                population: 1000000,
+                            }
+                        ]
+                    },
+                    moons: {
+                        count: 1,
+                        data: [
+                            {
+                                name: 'Phobos',
+                                diameter: 22.2,
+                                distance: 9376
+                            },
+                            {
+                                name: 'Deimos',
+                                diameter: 12.6,
+                                distance: 23460
+                            }
+                        ]
+                    }
+                },
+                temperature: { day: 462, night: 452 },
+                atmosphere: 'CO2',
+            };
+
+            const createResponse = await request(app)
+                .post(`/${path}`)
+                .send(newRecord);
+
+            const id = createResponse.body._id;
+
+            const updateData = {
+                additional: {
+                    species: {
+                        data: [
+                            {
+                                name: 'Marsian colonists',
+                                description: 'Marsian colonists',
+                                population: 880,
+                            }
+                        ]
+                    }
+                }
+            };
+
+            const response = await request(app)
+                .put(`/${path}/${id}?`)
+                .query({
+                    override: 'false',
+                    arrayMergeStrategy: 'replace'
+                })
+                .send(updateData);
+
+            expect(response.status).toBe(200);
+            expect(response.body).toHaveProperty('_id', id);
+            expect(response.body).toHaveProperty('path');
+
+            const getResponse = await request(app)
+                .get(`/${path}/${id}`);
+
+            expect(getResponse.body.item.stats).toBeDefined();
+            expect(getResponse.body.item._id).toBeDefined();
+
+            delete getResponse.body.item.stats;
+            delete getResponse.body.item._id;
+            expect(getResponse.body.item).toStrictEqual({
+                name: 'Venus',
+                description: 'Morning star',
+                additional: {
+                    species: {
+                        count: 1,
+                        data: [
+                            {
+                                name: 'Marsian colonists',
+                                description: 'Marsian colonists',
+                                population: 880,
+                            }
+                        ]
+                    },
+                    moons: {
+                        count: 1,
+                        data: [
+                            {
+                                name: 'Phobos',
+                                diameter: 22.2,
+                                distance: 9376
+                            },
+                            {
+                                name: 'Deimos',
+                                diameter: 12.6,
+                                distance: 23460
+                            }
+                        ]
+                    }
+                },
+                temperature: { day: 462, night: 452 },
+                atmosphere: 'CO2',
+            });
+        });
+
+        it('should delete a record', async () => {
             const newRecord = {
                 name: 'Pluto',
                 description: 'Dwarf planet',
                 discovered: 1930
             };
 
-            const createResponse = await request(worldApp)
-                .post(`/${worldPath}`)
+            const createResponse = await request(app)
+                .post(`/${path}`)
                 .send(newRecord);
 
             const id = createResponse.body._id;
 
-            const deleteResponse = await request(worldApp)
-                .delete(`/${worldPath}/${id}`);
+            const deleteResponse = await request(app)
+                .delete(`/${path}/${id}`);
 
             expect(deleteResponse.status).toBe(200);
             expect(deleteResponse.body).toHaveProperty('deleted', true);
             expect(deleteResponse.body).toHaveProperty('_id', id);
 
-            const getResponse = await request(worldApp)
-                .get(`/${worldPath}/${id}`)
+            const getResponse = await request(app)
+                .get(`/${path}/${id}`)
                 .expect(500);
         });
     });

@@ -1,6 +1,7 @@
 import JSONStoragePackage from "@bartek01001/json-storage";
 import { Router, Request, Response } from "express";
 import { CRUDPathConfig, CRUDResponse, CRUDDeleteResponse, CRUDListResponse, CRUDItemResponse } from "./types.js";
+import deepMergeObjects from "#src/utils/deepMergeObjects/deepMergeObjects.js";
 
 export class CRUDRouterFactory {
     private static async createCRUDRouter(config: CRUDPathConfig): Promise<Router> {
@@ -47,10 +48,28 @@ export class CRUDRouterFactory {
             }
         });
 
-        router.put('/:fileId', async (req: Request, res: Response) => {
+        router.put('/:fileId', async (req: Request<{ fileId: string }, any, any, UpdateQuery>, res: Response) => {
+            const {
+                override = AllowedOverride.TRUE,
+                arrayMergeStrategy = AllowedArrayMergeStrategies.CONCAT
+            } = req.query;
+
+            if (!allowedArrayMergeStrategies.includes(arrayMergeStrategy) || !allowedOverrides.includes(override)) {
+                return res.status(400).json({ error: 'Invalid query parameters' });
+            }
+
             try {
                 const { fileId } = req.params;
-                const updateData = req.body;
+                let updateData = req.body;
+
+                if (override === AllowedOverride.FALSE) {
+                    const file = await connection.read(fileId);
+                    updateData = deepMergeObjects(file, updateData, {}, {
+                        arrayMergeStrategy
+                    });
+                    delete updateData._id;
+                    delete updateData.stats;
+                }
 
                 const { _id, path } = await connection.update(fileId, updateData);
 
@@ -84,3 +103,21 @@ export class CRUDRouterFactory {
         return await this.createCRUDRouter(config);
     }
 }
+
+enum AllowedArrayMergeStrategies {
+    CONCAT = 'concat',
+    REPLACE = 'replace',
+}
+
+enum AllowedOverride {
+    TRUE = 'true',
+    FALSE = 'false',
+}
+
+type UpdateQuery = {
+    override?: AllowedOverride;
+    arrayMergeStrategy?: AllowedArrayMergeStrategies;
+}
+
+const allowedOverrides: AllowedOverride[] = Object.values(AllowedOverride);
+const allowedArrayMergeStrategies: AllowedArrayMergeStrategies[] = Object.values(AllowedArrayMergeStrategies);
