@@ -1,25 +1,26 @@
 # Development Guide
 
-This document provides comprehensive technical guidance for developing, testing, and deploying the server project.
+This document provides comprehensive technical guidance for developing, testing, and deploying the CRUD Server NPM package.
 
 ## Project Structure
 
 ```
-server/
+crud-server/
 ├── src/
-│   ├── api/
-│   │   ├── hello/          # Hello resource API endpoints
-│   │   └── world/          # World resource API endpoints
-│   ├── app.ts              # Express application setup
-│   ├── services/           # Business logic services (empty)
-│   └── utils/              # Utility functions (empty)
-├── tests/                  # Test files mirroring src structure
-├── dist/                   # Compiled JavaScript output
-├── data/                   # JSON storage data directory
-├── index.ts                # Server entry point
-├── tsconfig.json           # TypeScript configuration
-├── vitest.config.ts        # Test configuration
-└── package.json            # Dependencies and scripts
+│   ├── lib/                    # Core package library
+│   │   ├── CRUDServer.ts       # Main CRUDServer class
+│   │   ├── CRUDRouterFactory.ts # CRUD router generator
+│   │   └── types.ts            # TypeScript interfaces
+│   └── index.ts                # Package entry point
+├── tests/                      # Test files for package functionality
+│   └── lib/                    # Tests for core library classes
+├── examples/                   # Usage examples for package users
+├── dist/                       # Compiled JavaScript output
+├── docs/                       # Project documentation
+├── tsconfig.json               # TypeScript configuration
+├── vitest.config.ts            # Test configuration
+├── package.json                # NPM package configuration
+└── .npmignore                  # Files excluded from NPM package
 ```
 
 ## Development Setup
@@ -34,8 +35,8 @@ npm install
 ```
 
 ### Environment Configuration
-- **PORT**: Server port (default: 3000)
 - **No additional environment variables required**
+- Package is designed to work out-of-the-box
 
 ## Available Commands
 
@@ -48,7 +49,7 @@ npm run dev
 - Starts TypeScript compiler in watch mode
 - Runs Vitest in watch mode for tests
 - Both processes run concurrently using `concurrently` package
-- Server automatically restarts when source files change
+- Automatically recompiles when source files change
 
 ### Testing
 ```bash
@@ -59,7 +60,7 @@ npm test
 - Executes Vitest test runner
 - Runs all `.test.ts` files in `tests/` directory
 - Tests compiled JavaScript code from `dist/` directory
-- Uses supertest for API endpoint testing
+- Tests core package functionality (CRUDServer, CRUDRouterFactory)
 
 ### Build
 ```bash
@@ -71,16 +72,17 @@ npm run build
 - Outputs JavaScript to `dist/` directory
 - Generates source maps and declaration files
 - Uses ES2024 target with ESM modules
+- Creates package structure for NPM distribution
 
-### Production Start
+### Package Preparation
 ```bash
-npm start
+npm run prepublishOnly
 ```
-**Purpose**: Starts production server
+**Purpose**: Automatically builds package before NPM publishing
 **What it does**:
-- Runs compiled JavaScript from `dist/` directory
-- Requires successful build first
-- Serves from port 3000 (or PORT environment variable)
+- Runs `npm run build` automatically
+- Ensures package is compiled before publishing
+- Prevents publishing uncompiled code
 
 ## Development Workflow
 
@@ -88,10 +90,9 @@ npm start
 ```bash
 npm run dev
 ```
-- Edit TypeScript files in `src/`
+- Edit TypeScript files in `src/lib/`
 - Tests run automatically in watch mode
 - TypeScript compilation happens automatically
-- Server restarts on file changes
 - **Why tests work in dev mode**: TypeScript compilation runs concurrently, so tests always have latest compiled code to test
 
 ### 2. Testing
@@ -99,17 +100,26 @@ npm run dev
 npm test
 ```
 - Run tests against compiled JavaScript code
-- Tests use supertest to test Express app directly
+- Tests use Vitest for fast execution
 - No server startup required for testing
 - **Important**: Tests run against compiled code in `dist/`, not source code in `src/`
 
-### 3. Building for Production
+### 3. Building for Distribution
 ```bash
 npm run build
-npm start
 ```
 - Compile TypeScript to JavaScript
-- Start production server from compiled code
+- Create package structure in `dist/` directory
+- Generate type definitions and source maps
+
+### 4. Package Testing
+```bash
+npm run build
+npm pack
+```
+- Build the package
+- Create a tarball for local testing
+- Verify package structure and contents
 
 ## Technical Configuration
 
@@ -132,80 +142,54 @@ npm start
 - **Globals**: Enabled (describe, it, expect available)
 
 ### Build Output
-- **Main Entry**: `dist/index.js`
+- **Main Entry**: `dist/src/index.js`
 - **Source Maps**: Available for debugging
 - **Declaration Files**: TypeScript definitions
 - **Module Format**: ES modules (ESM)
 
-## API Development
+## Package Development
 
-### Adding New Endpoints
-1. Create new router in `src/api/[resource]/index.ts`
-2. Import and register in `src/app.ts`
-3. Add corresponding tests in `tests/api/[resource]/index.test.ts`
+### Adding New Features
+1. Create new classes/functions in `src/lib/`
+2. Export them in `src/index.ts`
+3. Add corresponding tests in `tests/lib/`
+4. Update documentation and examples
 
-### Data Storage
-- Uses `@bartek01001/json-storage` package
-- Data stored in `data/` directory
-- Each resource gets its own subdirectory
-- Automatic file management and CRUD operations
-
-### Error Handling
-- All endpoints use try-catch blocks
-- HTTP 500 status for server errors
-- Error details returned in response body
-
-## Testing Strategy
+### Testing Strategy
+- **Unit Tests**: Test individual classes and functions
+- **Integration Tests**: Test CRUDServer class with router generation
+- **API Tests**: Test generated Express routers
+- **Coverage**: Aim for high test coverage of core functionality
 
 ### Test Structure
 - Tests mirror source directory structure
-- API tests use supertest for HTTP requests
-- No database setup required (uses file storage)
-- Tests run against Express app instance
+- Focus on testing package functionality, not Express.js features
+- Use Vitest for fast, reliable testing
 - **Critical**: Tests import from `#src/*` which resolves to `dist/src/*` (compiled JavaScript)
 
-### Test Commands
-```bash
-npm test              # Run all tests once
-npm run dev          # Run tests in watch mode
-```
+## NPM Package Management
 
-### Test Coverage
-- API endpoint testing
-- Request/response validation
-- Error handling scenarios
-- CRUD operation verification
+### Package Structure
+- **Main Entry**: `dist/src/index.js`
+- **Type Definitions**: `dist/src/index.d.ts`
+- **Files Included**: Only `dist/` directory
+- **Excluded**: Source files, tests, documentation, config files
 
-### Important Testing Notes
-- **Tests run against compiled code**: All tests import from `#src/*` which resolves to `dist/src/*`
-- **Build required before testing**: You must run `npm run build` before `npm test` if code has changed
-- **Development mode**: When using `npm run dev`, TypeScript compilation happens automatically, so tests run against latest compiled code
-- **Path resolution**: Vitest config maps `#src` to `dist/src` directory
+### Publishing Process
+1. Ensure all tests pass: `npm test`
+2. Build package: `npm run build`
+3. Verify package structure: `npm pack`
+4. Publish to NPM: `npm publish`
 
-## Production Deployment
-
-### Build Process
-1. Run `npm run build` to compile TypeScript
-2. Verify `dist/` directory contains compiled JavaScript
-3. Ensure all dependencies are installed
-
-### Runtime Requirements
-- Node.js 18+ runtime
-- Port 3000 (or PORT environment variable)
-- Write access to `data/` directory for storage
-
-### Start Command
-```bash
-npm start
-```
-- Runs `node dist/index.js`
-- Serves compiled JavaScript
-- No development dependencies required
+### Version Management
+- Update version in `package.json`
+- Follow semantic versioning (semver)
+- Document breaking changes in CHANGELOG.md
 
 ## Dependencies
 
 ### Production Dependencies
-- `express`: Web framework
+- `express`: Web framework (peer dependency)
 - `@bartek01001/json-storage`: File-based storage
 - `@bartek01001/async-tasks-queue`: Task queue management
 - `uuid`: Unique identifier generation
@@ -213,10 +197,12 @@ npm start
 ### Development Dependencies
 - `typescript`: TypeScript compiler
 - `vitest`: Test runner
-- `supertest`: HTTP testing
 - `@types/express`: Express type definitions
 - `@types/node`: Node.js type definitions
 - `concurrently`: Run multiple commands simultaneously
+
+### Peer Dependencies
+- `express`: >=5.0.0 (users must provide Express.js)
 
 ## Coding Standards
 
@@ -225,15 +211,23 @@ npm start
 - Strict type checking enabled
 - Prefer async/await over Promises
 - Use proper type annotations
+- Export types for package users
 
 ### API Design
-- RESTful endpoint structure
+- Fluent API with method chaining
 - Consistent error handling
-- JSON request/response format
-- Proper HTTP status codes
+- Clear method names and parameters
+- Proper TypeScript interfaces
 
 ### Testing
 - Descriptive test names
 - Arrange-Act-Assert pattern
 - Test both success and error cases
-- Use supertest for API testing
+- Test edge cases and error conditions
+- Use Vitest for fast, reliable testing
+
+### Documentation
+- Clear JSDoc comments for public APIs
+- Comprehensive README with examples
+- Type definitions for all public interfaces
+- Usage examples in examples/ directory
