@@ -57,7 +57,7 @@
   "dependencies": {
     "@bartek01001/async-tasks-queue": "^2.0.0",
     "@bartek01001/json-storage": "^3.0.1",
-    "express": "^5.1.0",
+    "express": ">=5.0.0",
     "uuid": "^11.1.0"
   },
   "peerDependencies": {
