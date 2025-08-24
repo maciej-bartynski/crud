@@ -4,6 +4,9 @@
   "description": "Automated CRUD endpoints for JSON file storage in Express.js applications",
   "main": "dist/src/index.js",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "import": "./dist/src/index.js",
